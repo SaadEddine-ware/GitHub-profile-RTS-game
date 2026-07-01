@@ -3,645 +3,278 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GitHub RTS — Your Profile as a Strategy Game</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<title>GitHub RTS — 3D Strategy Game</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@300;400;700&display=swap');
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#0a0a0f;color:#e0e0e0;font-family:'Inter',sans-serif;min-height:100vh;overflow:hidden}
-#gameCanvas{display:block;width:100vw;height:100vh;cursor:crosshair}
-.ui-overlay{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:10}
-.hud{position:fixed;top:16px;left:16px;right:16px;display:flex;gap:12px;pointer-events:auto;z-index:20}
-.hud .info{background:#0f0f1acc;border:1px solid #1a1a2e;border-radius:8px;padding:10px 14px;font-size:11px;backdrop-filter:blur(8px)}
-.hud .info .label{color:#6272a4;text-transform:uppercase;letter-spacing:1px;font-size:9px}
-.hud .info .value{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
-.hud-right{position:fixed;top:16px;right:16px;display:flex;flex-direction:column;gap:8px;pointer-events:auto;z-index:20}
-.hud-right .panel{background:#0f0f1acc;border:1px solid #1a1a2e;border-radius:8px;padding:10px 14px;backdrop-filter:blur(8px)}
-.hud-right .panel .title{font-size:10px;color:#6272a4;text-transform:uppercase;letter-spacing:0.5px}
-.hud-right .panel .content{font-size:11px;margin-top:4px}
-.minimap{position:fixed;bottom:16px;right:16px;width:180px;height:180px;background:#0f0f1a;border:1px solid #1a1a2e;border-radius:8px;overflow:hidden;pointer-events:auto;z-index:20}
+body{background:#0a0a0f;color:#e0e0e0;font-family:'Space Grotesk',sans-serif;overflow:hidden;height:100vh}
+#three-bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.glass-overlay{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 100%, rgba(80,250,123,0.03) 0%, rgba(0,0,0,0.9) 70%)}
+#gameCanvas{display:block;position:relative;z-index:2;width:100vw;height:100vh;cursor:crosshair}
+.hud{position:fixed;top:12px;left:12px;z-index:10;display:flex;gap:8px;pointer-events:auto}
+.hud .info{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);
+  border-radius:10px;padding:8px 14px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  font-size:10px;letter-spacing:0.5px;transition:all 0.3s}
+.hud .info:hover{border-color:rgba(255,255,255,0.12)}
+.hud .info .label{color:rgba(255,255,255,0.3);text-transform:uppercase;font-size:8px;letter-spacing:1px}
+.hud .info .value{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;
+  text-shadow:0 0 12px currentColor}
+.hud-right{position:fixed;top:12px;right:12px;z-index:10;display:flex;flex-direction:column;gap:6px;pointer-events:auto;max-width:220px}
+.hud-right .panel{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);
+  border-radius:10px;padding:8px 14px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.hud-right .panel .title{font-size:8px;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:1px}
+.hud-right .panel .content{font-size:11px;margin-top:2px;color:rgba(255,255,255,0.7)}
+.minimap{position:fixed;bottom:12px;right:12px;width:160px;height:160px;z-index:10;
+  background:rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.06);border-radius:10px;
+  overflow:hidden;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);pointer-events:auto}
 .minimap canvas{width:100%;height:100%}
-.login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0a0f;z-index:100;}
-.login-screen .card{background:#0f0f1a;border:1px solid #1a1a2e;border-radius:12px;padding:40px;text-align:center;max-width:400px}
-.login-screen .card h1{font-size:28px;font-weight:800;margin-bottom:8px}
-.login-screen .card h1 span.g{color:#50fa7b} .login-screen .card h1 span.h{color:#6272a4}
-.login-screen .card p{color:#6272a4;font-size:13px;margin-bottom:24px;line-height:1.5}
-.login-screen .card input{width:100%;padding:10px 14px;background:#0a0a0f;border:1px solid #1a1a2e;border-radius:6px;color:#e0e0e0;font-size:14px;outline:none;margin-bottom:12px;text-align:center}
-.login-screen .card input:focus{border-color:#6272a4}
-.login-screen .card button{padding:10px 32px;background:#50fa7b;color:#0a0a0f;border:none;border-radius:6px;font-size:14px;font-weight:700;cursor:pointer;transition:background 0.2s}
-.login-screen .card button:hover{background:#69ff94}
-.login-screen .card button:disabled{background:#1a1a2e;color:#6272a4;cursor:not-allowed}
-.error{color:#ff5555;font-size:11px;margin-top:8px}
+.login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  background:#0a0a0f;z-index:100;animation:fadeIn 0.3s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.login-screen .card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);
+  border-radius:16px;padding:40px 36px;text-align:center;max-width:400px;width:90%;
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.login-screen .card h1{font-size:30px;font-weight:800;margin-bottom:6px;letter-spacing:2px;
+  background:linear-gradient(135deg,#50fa7b,#8be9fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.login-screen .card p{color:rgba(255,255,255,0.4);font-size:12px;margin-bottom:20px;line-height:1.6}
+.login-screen .card input{width:100%;padding:10px 16px;background:rgba(0,0,0,0.4);
+  border:1px solid rgba(255,255,255,0.08);border-radius:8px;color:#e0e0e0;font-size:14px;
+  outline:none;text-align:center;font-family:'Space Grotesk',sans-serif;transition:border-color 0.3s}
+.login-screen .card input:focus{border-color:rgba(80,250,123,0.4)}
+.login-screen .card button{padding:10px 32px;background:linear-gradient(135deg,#50fa7b,#2ecc71);
+  color:#000;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;
+  font-family:'Space Grotesk',sans-serif;transition:all 0.3s;box-shadow:0 4px 20px rgba(80,250,123,0.2)}
+.login-screen .card button:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(80,250,123,0.4)}
+.login-screen .card button:disabled{background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.3);box-shadow:none;cursor:not-allowed}
+.login-screen .card .error{color:#ff5555;font-size:11px;margin-top:8px}
+.login-screen .card .hint{font-size:10px;color:rgba(255,255,255,0.2);margin-top:16px;letter-spacing:0.5px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);z-index:100;
+  padding:8px 20px;border-radius:10px;font-size:11px;font-family:'Space Grotesk',sans-serif;
+  background:rgba(30,30,46,0.95);color:#fff;border:1px solid rgba(255,255,255,0.1);
+  backdrop-filter:blur(20px);opacity:0;transition:all 0.4s cubic-bezier(0.16,1,0.3,1);pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
+<div id="three-bg"></div>
+<div class="glass-overlay"></div>
 
 <div class="login-screen" id="loginScreen">
-    <div class="card">
-        <h1><span class="g">G</span>it<span class="h">H</span>ub <span class="g">RTS</span></h1>
-        <p>Enter a GitHub username to turn their profile into a real-time strategy game.</p>
-        <input type="text" id="usernameInput" placeholder="GitHub username (e.g. torvalds)" autofocus>
-        <button id="startBtn">Generate World</button>
-        <div class="error" id="error"></div>
-        <p style="margin-top:16px;font-size:10px;color:#44475a">Repos = buildings | Commits = soldiers | Stars = gold<br>Issues = enemies | Forks = allies</p>
-    </div>
+  <div class="card">
+    <h1>▶ GITHUB RTS</h1>
+    <p>Enter a GitHub username to turn their profile into a real-time strategy game.</p>
+    <input type="text" id="usernameInput" placeholder="e.g. torvalds" autofocus>
+    <button id="startBtn">▶ Generate World</button>
+    <div class="error" id="error"></div>
+    <div class="hint">repos = buildings · commits = soldiers · stars = gold · issues = enemies</div>
+  </div>
 </div>
 
 <div class="hud" id="gameHud" style="display:none">
-    <div class="info"><div class="label">Gold</div><div class="value" style="color:#ffb86c" id="goldDisplay">0</div></div>
-    <div class="info"><div class="label">Soldiers</div><div class="value" style="color:#8be9fd" id="soldiersDisplay">0</div></div>
-    <div class="info"><div class="label">Buildings</div><div class="value" style="color:#50fa7b" id="buildingsDisplay">0</div></div>
-    <div class="info"><div class="label">Wave</div><div class="value" style="color:#ff5555" id="waveDisplay">0</div></div>
-    <div class="info" style="margin-left:auto"><div class="label">Player</div><div class="value" style="color:#f8f8f2;font-size:12px" id="playerDisplay">--</div></div>
+  <div class="info"><div class="label">Gold</div><div class="value" style="color:#ffb86c" id="goldDisplay">0</div></div>
+  <div class="info"><div class="label">Soldiers</div><div class="value" style="color:#8be9fd" id="soldiersDisplay">0</div></div>
+  <div class="info"><div class="label">Buildings</div><div class="value" style="color:#50fa7b" id="buildingsDisplay">0</div></div>
+  <div class="info"><div class="label">Wave</div><div class="value" style="color:#ff5555" id="waveDisplay">0</div></div>
 </div>
 
 <div class="hud-right" id="hudRight" style="display:none">
-    <div class="panel"><div class="title">Selected</div><div class="content" id="selectedInfo">Click a building</div></div>
-    <div class="panel"><div class="title">Controls</div><div class="content" style="font-size:10px;color:#44475a">
-        Click building = select | Right-click = move<br>
-        Space = spawn soldiers | B = upgrade building
-    </div></div>
+  <div class="panel"><div class="title">Player</div><div class="content" id="playerDisplay" style="color:#f1fa8c">--</div></div>
+  <div class="panel"><div class="title">Selected</div><div class="content" id="selectedInfo">Click a building</div></div>
+  <div class="panel"><div class="title">Controls</div><div class="content" style="font-size:9px;color:rgba(255,255,255,0.3)">
+    Left-click = select · Right-click = move · Space = recruit · B = upgrade
+  </div></div>
 </div>
 
-<div class="minimap" id="minimap" style="display:none">
-    <canvas id="minimapCanvas" width="180" height="180"></canvas>
-</div>
+<div class="minimap" id="minimap" style="display:none"><canvas id="minimapCanvas" width="160" height="160"></canvas></div>
 
 <canvas id="gameCanvas"></canvas>
 <div class="toast" id="toast"></div>
 
 <script>
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-const minimapCanvas = document.getElementById('minimapCanvas');
-const minimapCtx = minimapCanvas.getContext('2d');
+// ============ THREE.JS 3D BACKGROUND ============
+(function(){
+  const c=document.getElementById('three-bg');
+  const s=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,1000);
+  const r=new THREE.WebGLRenderer({alpha:true,antialias:true});
+  r.setSize(window.innerWidth,window.innerHeight);r.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  c.appendChild(r.domElement);
 
-let W, H;
-function resize() {
-    W = canvas.width = window.innerWidth;
-    H = canvas.height = window.innerHeight;
-}
-resize();
-window.addEventListener('resize', resize);
+  const geo=new THREE.BufferGeometry();
+  const count=150;
+  const pos=new Float32Array(count*3),colors=new Float32Array(count*3);
+  const pal=[new THREE.Color(0x50fa7b),new THREE.Color(0x8be9fd),new THREE.Color(0xffb86c),new THREE.Color(0xff5555)];
+  for(let i=0;i<count;i++){
+    pos[i*3]=(Math.random()-0.5)*30;pos[i*3+1]=(Math.random()-0.5)*20;pos[i*3+2]=(Math.random()-0.5)*15-8;
+    const col=pal[Math.floor(Math.random()*pal.length)];
+    colors[i*3]=col.r;colors[i*3+1]=col.g;colors[i*3+2]=col.b;
+  }
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  const mat=new THREE.PointsMaterial({size:0.08,color:0x50fa7b,transparent:true,opacity:0.08,
+    blending:THREE.AdditiveBlending,vertexColors:true});
+  const pts=new THREE.Points(geo,mat);s.add(pts);
 
-const TOAST = document.getElementById('toast');
-function toast(msg) {
-    TOAST.textContent = msg;
-    TOAST.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:8px 20px;border-radius:6px;font-size:12px;background:#1e1e2e;color:#f8f8f2;border:1px solid #44475a;z-index:200;opacity:1;transition:opacity 0.3s';
-    setTimeout(() => TOAST.style.opacity = '0', 2000);
-}
+  cam.position.z=10;let t=0;
+  function anim(){requestAnimationFrame(anim);t+=0.003;
+    const p=geo.attributes.position.array;
+    for(let i=0;i<count;i++){p[i*3]+=Math.sin(t+i)*0.001;p[i*3+1]+=Math.cos(t*0.7+i)*0.001;p[i*3+2]+=Math.sin(t*0.5+i)*0.001}
+    geo.attributes.position.needsUpdate=true;
+    pts.rotation.x=Math.sin(t*0.05)*0.01;pts.rotation.y=t*0.01;
+    r.render(s,cam)}
+  anim();
+  window.addEventListener('resize',()=>{cam.aspect=window.innerWidth/window.innerHeight;cam.updateProjectionMatrix();r.setSize(window.innerWidth,window.innerHeight)});
+})();
 
-// ============ GAME STATE ============
-const game = {
-    player: null,
-    gold: 100,
-    soldiers: [],
-    buildings: [],
-    enemies: [],
-    particles: [],
-    wave: 0,
-    waveTimer: 0,
-    selected: null,
-    camera: { x: 0, y: 0 },
-    mouse: { x: 0, y: 0 },
-    rightClick: null,
-    paused: false,
-    worldW: 2000,
-    worldH: 2000,
-    keys: {},
-};
+// ============ GAME ============
+const canvas=document.getElementById('gameCanvas');
+const ctx=canvas.getContext('2d');
+const mc=document.getElementById('minimapCanvas');
+const mctx=mc.getContext('2d');
+let W,H;
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
+resize();window.addEventListener('resize',resize);
 
-class Building {
-    constructor(x, y, name, stars, lang) {
-        this.x = x; this.y = y;
-        this.w = 40; this.h = 40;
-        this.name = name;
-        this.stars = stars;
-        this.lang = lang || 'unknown';
-        this.hp = 50 + stars * 5;
-        this.maxHp = this.hp;
-        this.level = 1;
-        this.goldRate = Math.max(0.5, stars * 0.2);
-        this.goldAccum = 0;
-        this.alive = true;
-        this.hitFlash = 0;
-    }
-    update(dt) {
-        if (!this.alive) return;
-        this.goldAccum += this.goldRate * dt;
-        while (this.goldAccum >= 1) {
-            game.gold += 1;
-            this.goldAccum -= 1;
-        }
-        if (this.hitFlash > 0) this.hitFlash -= dt;
-    }
-    draw(ctx) {
-        if (!this.alive) return;
-        const sx = this.x - game.camera.x;
-        const sy = this.y - game.camera.y;
-        if (sx < -50 || sx > W + 50 || sy < -50 || sy > H + 50) return;
+const TOAST=document.getElementById('toast');
+function toast(msg){TOAST.textContent=msg;TOAST.classList.add('show');clearTimeout(TOAST._h);TOAST._h=setTimeout(()=>TOAST.classList.remove('show'),2000)}
 
-        ctx.save();
-        ctx.translate(sx + this.w/2, sy + this.h/2);
+const game={player:null,gold:100,soldiers:[],buildings:[],enemies:[],particles:[],wave:0,waveTimer:0,selected:null,camera:{x:0,y:0},mouse:{x:0,y:0},rightClick:null,paused:false,worldW:2000,worldH:2000,keys:{}};
+const langColors={'Python':'#3572a5','JavaScript':'#f7df1e','TypeScript':'#3178c6','HTML':'#e34c26','CSS':'#563d7c','Java':'#b07219','Go':'#00add8','Rust':'#dea584','C++':'#f34b7d','C':'#555555','Ruby':'#701516','Shell':'#89e051','Kotlin':'#f18e33','Swift':'#ffac45','Dart':'#00b4ab'};
 
-        const glow = this.hitFlash > 0 ? '#ff5555' : '#50fa7b';
-        ctx.shadowColor = glow;
-        ctx.shadowBlur = 10;
-
-        ctx.fillStyle = this.hitFlash > 0 ? '#ff5555' : '#0f0f1a';
-        ctx.strokeStyle = this.level > 1 ? '#ffb86c' : '#6272a4';
-        ctx.lineWidth = this.level > 1 ? 3 : 2;
-        ctx.beginPath();
-        ctx.roundRect(-this.w/2, -this.h/2, this.w, this.h, 4);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = '#f8f8f2';
-        ctx.font = '10px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(this.name.slice(0, 8), 0, -this.h/2 - 6);
-
-        if (game.selected === this) {
-            ctx.strokeStyle = '#ff5555';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([4,4]);
-            ctx.strokeRect(-this.w/2 - 4, -this.h/2 - 4, this.w + 8, this.h + 8);
-            ctx.setLineDash([]);
-        }
-
-        // HP bar
-        const hpW = this.w - 8;
-        ctx.fillStyle = '#1a1a2e';
-        ctx.fillRect(-hpW/2, this.h/2 + 4, hpW, 3);
-        ctx.fillStyle = this.hp / this.maxHp > 0.5 ? '#50fa7b' : this.hp / this.maxHp > 0.25 ? '#ffb86c' : '#ff5555';
-        ctx.fillRect(-hpW/2, this.h/2 + 4, hpW * (this.hp / this.maxHp), 3);
-
-        // Stars
-        ctx.fillStyle = '#ffb86c';
-        ctx.font = '8px Inter, sans-serif';
-        ctx.fillText('★'.repeat(Math.min(this.stars, 5)), 0, this.h/2 + 16);
-
-        ctx.restore();
-    }
+class Building{
+  constructor(x,y,name,stars,lang){this.x=x;this.y=y;this.w=44;this.h=44;this.name=name;this.stars=stars;this.lang=lang||'unknown';
+    this.hp=60+stars*6;this.maxHp=this.hp;this.level=1;this.goldRate=Math.max(0.5,stars*0.2);this.goldAccum=0;this.alive=true;this.hitFlash=0;this.spawnAnim=0}
+  update(dt){if(!this.alive)return;this.goldAccum+=this.goldRate*dt;while(this.goldAccum>=1){game.gold+=1;this.goldAccum-=1}
+    if(this.hitFlash>0)this.hitFlash-=dt;if(this.spawnAnim<1)this.spawnAnim=Math.min(1,this.spawnAnim+dt*2)}
+  draw(c){
+    if(!this.alive)return;const sx=this.x-game.camera.x,sy=this.y-game.camera.y;
+    if(sx<-60||sx>W+60||sy<-60||sy>H+60)return;
+    const s=this.spawnAnim;
+    c.save();c.translate(sx+this.w/2,sy+this.h/2);c.scale(s,s);
+    const glow=this.hitFlash>0?'#ff5555':'#50fa7b';
+    c.shadowColor=glow;c.shadowBlur=this.hitFlash>0?20:8;
+    c.fillStyle=this.hitFlash>0?'#ff5555':'rgba(15,15,26,0.8)';
+    c.strokeStyle=this.level>1?'#ffb86c':'rgba(255,255,255,0.15)';c.lineWidth=this.level>1?3:1.5;
+    c.beginPath();c.roundRect(-this.w/2,-this.h/2,this.w,this.h,6);c.fill();c.stroke();
+    c.shadowBlur=0;
+    if(this.langColor){c.fillStyle=this.langColor;c.globalAlpha=0.15;c.fillRect(-this.w/2+4,-this.h/2+4,this.w-8,this.h-8);c.globalAlpha=1}
+    c.fillStyle='rgba(255,255,255,0.8)';c.font='9px "Space Grotesk",sans-serif';c.textAlign='center';c.fillText(this.name.slice(0,7),0,-this.h/2-6);
+    if(game.selected===this){c.strokeStyle='#ff5555';c.lineWidth=1.5;c.setLineDash([3,3]);c.strokeRect(-this.w/2-5,-this.h/2-5,this.w+10,this.h+10);c.setLineDash([])}
+    const hpW=this.w-8;c.fillStyle='rgba(255,255,255,0.05)';c.fillRect(-hpW/2,this.h/2+4,hpW,3);
+    c.fillStyle=this.hp/this.maxHp>0.5?'#50fa7b':this.hp/this.maxHp>0.25?'#ffb86c':'#ff5555';
+    c.fillRect(-hpW/2,this.h/2+4,hpW*(this.hp/this.maxHp),3);
+    c.fillStyle='#ffb86c';c.font='7px sans-serif';c.fillText('★'.repeat(Math.min(this.stars,5)),0,this.h/2+16);
+    c.restore()}
 }
 
-class Soldier {
-    constructor(x, y) {
-        this.x = x; this.y = y;
-        this.r = 4;
-        this.speed = 120 + Math.random() * 40;
-        this.targetX = x;
-        this.targetY = y;
-        this.hp = 10;
-        this.maxHp = 10;
-        this.damage = 3;
-        this.attackCooldown = 0;
-        this.alive = true;
-        this.enemyTarget = null;
-        this.lerp = Math.random();
-    }
-    update(dt) {
-        if (!this.alive) return;
-        this.lerp += dt * 0.5;
-        if (this.attackCooldown > 0) this.attackCooldown -= dt;
-
-        // Find nearest enemy
-        let nearest = null;
-        let nearDist = 200;
-        for (const e of game.enemies) {
-            if (!e.alive) continue;
-            const d = dist(this.x, this.y, e.x, e.y);
-            if (d < nearDist) { nearDist = d; nearest = e; }
-        }
-        this.enemyTarget = nearest;
-
-        if (this.enemyTarget) {
-            if (nearDist < 15) {
-                if (this.attackCooldown <= 0) {
-                    this.enemyTarget.hp -= this.damage;
-                    this.attackCooldown = 0.5;
-                    spawnParticles(this.enemyTarget.x, this.enemyTarget.y, '#ff5555', 3);
-                    if (this.enemyTarget.hp <= 0) {
-                        this.enemyTarget.alive = false;
-                        game.gold += 5;
-                        spawnParticles(this.enemyTarget.x, this.enemyTarget.y, '#ffb86c', 10);
-                    }
-                }
-            } else {
-                const angle = Math.atan2(this.enemyTarget.y - this.y, this.enemyTarget.x - this.x);
-                this.x += Math.cos(angle) * this.speed * dt;
-                this.y += Math.sin(angle) * this.speed * dt;
-            }
-        } else if (dist(this.x, this.y, this.targetX, this.targetY) > 5) {
-            const angle = Math.atan2(this.targetY - this.y, this.targetX - this.x);
-            this.x += Math.cos(angle) * this.speed * dt;
-            this.y += Math.sin(angle) * this.speed * dt;
-        }
-    }
-    draw(ctx) {
-        if (!this.alive) return;
-        const sx = this.x - game.camera.x;
-        const sy = this.y - game.camera.y;
-        if (sx < -10 || sx > W + 10 || sy < -10 || sy > H + 10) return;
-        ctx.beginPath();
-        ctx.arc(sx, sy, this.r, 0, Math.PI * 2);
-        ctx.fillStyle = this.enemyTarget ? '#8be9fd' : '#6272a4';
-        ctx.fill();
-        ctx.strokeStyle = '#0a0a0f';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-    }
+class Soldier{
+  constructor(x,y){this.x=x;this.y=y;this.r=3.5;this.speed=130+Math.random()*40;this.targetX=x;this.targetY=y;
+    this.hp=12;this.maxHp=12;this.damage=3;this.attackCooldown=0;this.alive=true;this.enemyTarget=null;this.phase=Math.random()*Math.PI*2}
+  update(dt){if(!this.alive)return;this.phase+=dt*3;if(this.attackCooldown>0)this.attackCooldown-=dt;
+    let nearest=null,nearDist=180;for(const e of game.enemies){if(!e.alive)continue;const d=dist(this.x,this.y,e.x,e.y);if(d<nearDist){nearDist=d;nearest=e}}
+    this.enemyTarget=nearest;
+    if(this.enemyTarget){
+      if(nearDist<14){if(this.attackCooldown<=0){this.enemyTarget.hp-=this.damage;this.attackCooldown=0.4;spawnParticles(this.enemyTarget.x,this.enemyTarget.y,'#ff5555',3);if(this.enemyTarget.hp<=0){this.enemyTarget.alive=false;game.gold+=5;spawnParticles(this.enemyTarget.x,this.enemyTarget.y,'#ffb86c',10)}}}
+      else{const a=Math.atan2(this.enemyTarget.y-this.y,this.enemyTarget.x-this.x);this.x+=Math.cos(a)*this.speed*dt;this.y+=Math.sin(a)*this.speed*dt}
+    }else if(dist(this.x,this.y,this.targetX,this.targetY)>5){const a=Math.atan2(this.targetY-this.y,this.targetX-this.x);this.x+=Math.cos(a)*this.speed*dt;this.y+=Math.sin(a)*this.speed*dt}
+  }
+  draw(c){if(!this.alive)return;const sx=this.x-game.camera.x,sy=this.y-game.camera.y;
+    if(sx<-10||sx>W+10||sy<-10||sy>H+10)return;
+    c.beginPath();c.arc(sx,sy,this.r+Math.sin(this.phase)*0.5,0,Math.PI*2);
+    c.fillStyle=this.enemyTarget?'#8be9fd':'rgba(98,114,164,0.6)';
+    c.shadowColor=this.enemyTarget?'#8be9fd':'transparent';c.shadowBlur=this.enemyTarget?8:0;
+    c.fill();c.shadowBlur=0;
+    c.fillStyle='rgba(10,10,15,0.5)';c.beginPath();c.arc(sx,sy,this.r*0.4,0,Math.PI*2);c.fill()}
 }
 
-class Enemy {
-    constructor(x, y, level) {
-        this.x = x; this.y = y;
-        this.r = 8 + level * 2;
-        this.hp = 20 + level * 10;
-        this.maxHp = this.hp;
-        this.speed = 40 + level * 5;
-        this.damage = 5 + level * 2;
-        this.alive = true;
-        this.target = null;
-        this.hitFlash = 0;
-    }
-    update(dt) {
-        if (!this.alive) return;
-        if (this.hitFlash > 0) this.hitFlash -= dt;
-        if (!this.target || !this.target.alive) {
-            // Find nearest building
-            let nearest = null;
-            let nearDist = Infinity;
-            for (const b of game.buildings) {
-                if (!b.alive) continue;
-                const d = dist(this.x, this.y, b.x, b.y);
-                if (d < nearDist) { nearDist = d; this.target = b; }
-            }
-        }
-        if (this.target && this.target.alive) {
-            const d = dist(this.x, this.y, this.target.x, this.target.y);
-            if (d < 20) {
-                this.target.hp -= this.damage * dt;
-                this.target.hitFlash = 0.1;
-                if (this.target.hp <= 0) {
-                    this.target.alive = false;
-                    spawnParticles(this.target.x, this.target.y, '#ff5555', 15);
-                    toast(this.target.name + ' destroyed!');
-                }
-            } else {
-                const angle = Math.atan2(this.target.y - this.y, this.target.x - this.x);
-                this.x += Math.cos(angle) * this.speed * dt;
-                this.y += Math.sin(angle) * this.speed * dt;
-            }
-        }
-    }
-    draw(ctx) {
-        if (!this.alive) return;
-        const sx = this.x - game.camera.x;
-        const sy = this.y - game.camera.y;
-        if (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20) return;
-        ctx.beginPath();
-        ctx.arc(sx, sy, this.r, 0, Math.PI * 2);
-        ctx.fillStyle = this.hitFlash > 0 ? '#fff' : '#ff5555';
-        ctx.fill();
-        ctx.strokeStyle = '#ff555588';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        // HP
-        const hpW = this.r * 1.5;
-        ctx.fillStyle = '#1a1a2e';
-        ctx.fillRect(sx - hpW/2, sy - this.r - 6, hpW, 3);
-        ctx.fillStyle = '#ff5555';
-        ctx.fillRect(sx - hpW/2, sy - this.r - 6, hpW * (this.hp / this.maxHp), 3);
-    }
+class Enemy{
+  constructor(x,y,level){this.x=x;this.y=y;this.r=9+level*2;this.hp=25+level*12;this.maxHp=this.hp;
+    this.speed=45+level*4;this.damage=6+level*2;this.alive=true;this.target=null;this.hitFlash=0}
+  update(dt){if(!this.alive)return;if(this.hitFlash>0)this.hitFlash-=dt;
+    if(!this.target||!this.target.alive){let n=null,d=Infinity;for(const b of game.buildings){if(!b.alive)continue;const dd=dist(this.x,this.y,b.x,b.y);if(dd<d){d=dd;n=b}}this.target=n}
+    if(this.target&&this.target.alive){const d=dist(this.x,this.y,this.target.x,this.target.y);
+      if(d<22){this.target.hp-=this.damage*dt;this.target.hitFlash=0.1;if(this.target.hp<=0){this.target.alive=false;spawnParticles(this.target.x,this.target.y,'#ff5555',15);toast(this.target.name+' destroyed!')}}
+      else{const a=Math.atan2(this.target.y-this.y,this.target.x-this.x);this.x+=Math.cos(a)*this.speed*dt;this.y+=Math.sin(a)*this.speed*dt}}
+  }
+  draw(c){if(!this.alive)return;const sx=this.x-game.camera.x,sy=this.y-game.camera.y;
+    if(sx<-20||sx>W+20||sy<-20||sy>H+20)return;
+    c.beginPath();c.arc(sx,sy,this.r,0,Math.PI*2);
+    c.fillStyle=this.hitFlash>0?'#fff':'#ff5555';
+    c.shadowColor='#ff5555';c.shadowBlur=this.hitFlash>0?20:6;c.fill();c.shadowBlur=0;
+    c.strokeStyle='rgba(255,85,85,0.3)';c.lineWidth=2;c.stroke();
+    const hpW=this.r*1.6;c.fillStyle='rgba(255,255,255,0.05)';c.fillRect(sx-hpW/2,sy-this.r-7,hpW,3);
+    c.fillStyle='#ff5555';c.fillRect(sx-hpW/2,sy-this.r-7,hpW*(this.hp/this.maxHp),3);
+    c.fillStyle='rgba(255,255,255,0.4)';c.font='9px sans-serif';c.textAlign='center';c.fillText('⚠',sx,sy+3.5)}
 }
 
-function spawnParticles(x, y, color, count) {
-    for (let i = 0; i < count; i++) {
-        game.particles.push({
-            x, y,
-            vx: (Math.random() - 0.5) * 100,
-            vy: (Math.random() - 0.5) * 100,
-            life: 0.5 + Math.random() * 0.5,
-            maxLife: 1,
-            color,
-            r: 2 + Math.random() * 3,
-        });
-    }
+function spawnParticles(x,y,color,count){for(let i=0;i<count;i++){game.particles.push({x,y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120-40,life:0.4+Math.random()*0.4,maxLife:0.8,color,r:1.5+Math.random()*3})}}
+function dist(x1,y1,x2,y2){return Math.sqrt((x2-x1)**2+(y2-y1)**2)}
+
+async function generateWorld(username){
+  const btn=document.getElementById('startBtn');btn.disabled=true;btn.textContent='Fetching...';
+  try{
+    const u=await(await fetch('https://api.github.com/users/'+username)).json();
+    document.getElementById('playerDisplay').textContent=username;
+    const repos=await(await fetch(u.repos_url+'?per_page=30&sort=updated')).json();
+    game.player=u.login;game.gold=Math.max(50,u.public_repos*2);game.buildings=[];game.soldiers=[];game.enemies=[];game.wave=0;game.waveTimer=0;game.camera={x:0,y:0};game.worldW=Math.max(2000,repos.length*80+200);game.worldH=2000;
+    repos.forEach((r,i)=>{const cols=Math.ceil(Math.sqrt(repos.length));const x=100+(i%cols)*(game.worldW-200)/cols+Math.random()*30;const y=100+Math.floor(i/cols)*120+Math.random()*30;const b=new Building(x,y,r.name,Math.min(r.stargazers_count||0,10),r.language||'unknown');b.langColor=langColors[r.language]||'rgba(255,255,255,0.1)';game.buildings.push(b)});
+    document.getElementById('goldDisplay').textContent=game.gold;document.getElementById('buildingsDisplay').textContent=game.buildings.length;
+    document.getElementById('loginScreen').style.display='none';document.getElementById('gameHud').style.display='flex';document.getElementById('hudRight').style.display='block';document.getElementById('minimap').style.display='block';
+    gsap.from('.hud .info',{opacity:0,y:-10,duration:0.4,stagger:0.05});
+    toast('World generated from '+username+"'s profile!");
+    for(let i=0;i<Math.min(u.public_repos,20);i++){const b=game.buildings[i%game.buildings.length];game.soldiers.push(new Soldier(b.x+Math.random()*40-20,b.y+40+Math.random()*20))}
+  }catch(e){document.getElementById('error').textContent=e.message||'Failed to load profile'}finally{btn.disabled=false;btn.textContent='▶ Generate World'}
 }
 
-function dist(x1, y1, x2, y2) {
-    return Math.sqrt((x2-x1)**2 + (y2-y1)**2);
+canvas.addEventListener('mousedown',e=>{if(e.button===2){game.rightClick={x:e.clientX+game.camera.x,y:e.clientY+game.camera.y};if(game.selected&&game.soldiers.length){for(const s of game.soldiers){if(s.alive){s.targetX=game.rightClick.x;s.targetY=game.rightClick.y;s.enemyTarget=null}}toast('Moving '+game.soldiers.length+' soldiers')}e.preventDefault();return}
+  const wx=e.clientX+game.camera.x,wy=e.clientY+game.camera.y;game.selected=null;
+  for(const b of game.buildings){if(!b.alive)continue;if(wx>=b.x-b.w/2&&wx<=b.x+b.w/2&&wy>=b.y-b.h/2&&wy<=b.y+b.h/2){game.selected=b;document.getElementById('selectedInfo').textContent=b.name+' | Lv.'+b.level+' | ★'+b.stars;toast('Selected: '+b.name);break}}
+});canvas.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{game.keys[e.key]=true;if(e.key===' '){e.preventDefault();if(game.selected&&game.selected.alive){const cost=10;if(game.gold>=cost){game.gold-=cost;game.soldiers.push(new Soldier(game.selected.x+Math.random()*30-15,game.selected.y-30));document.getElementById('goldDisplay').textContent=Math.floor(game.gold);document.getElementById('soldiersDisplay').textContent=game.soldiers.filter(s=>s.alive).length;toast('Recruited (-'+cost+' gold)')}else toast('Not enough gold!')}}
+  if(e.key==='b'||e.key==='B'){if(game.selected&&game.selected.alive){const cost=game.selected.level*25;if(game.gold>=cost&&game.selected.level<5){game.gold-=cost;game.selected.level++;game.selected.goldRate*=1.5;game.selected.maxHp+=20;game.selected.hp=game.selected.maxHp;document.getElementById('goldDisplay').textContent=Math.floor(game.gold);document.getElementById('selectedInfo').textContent=game.selected.name+' | Lv.'+game.selected.level;toast('Upgraded to Lv.'+game.selected.level+' (-'+cost+' gold)')}else if(game.selected.level>=5)toast('Max level!');else toast('Not enough gold!')}}
+});document.addEventListener('keyup',e=>{game.keys[e.key]=false});
+let dragStart=null;canvas.addEventListener('mousedown',e=>{if(e.button===0)dragStart={x:e.clientX,y:e.clientY,cx:game.camera.x,cy:game.camera.y}});
+canvas.addEventListener('mousemove',e=>{game.mouse={x:e.clientX,y:e.clientY};if(dragStart){game.camera.x=dragStart.cx-(e.clientX-dragStart.x);game.camera.y=dragStart.cy-(e.clientY-dragStart.y)}});
+canvas.addEventListener('mouseup',()=>{dragStart=null});
+
+let lastTime=0;
+function update(dt){
+  if(game.paused)return;game.waveTimer+=dt;
+  if(game.waveTimer>15-Math.min(game.wave*0.5,10)){game.waveTimer=0;game.wave++;document.getElementById('waveDisplay').textContent=game.wave;const ec=Math.min(3+game.wave*2,30);let s=0;while(s<ec){const a=Math.random()*Math.PI*2,d2=500+Math.random()*300,cx=game.camera.x+W/2,cy=game.camera.y+H/2,ex=cx+Math.cos(a)*d2,ey=cy+Math.sin(a)*d2;if(ex>0&&ex<game.worldW&&ey>0&&ey<game.worldH){game.enemies.push(new Enemy(ex,ey,game.wave));s++}}toast('Wave '+game.wave+' incoming! ('+ec+' enemies)')}
+  for(const b of game.buildings)b.update(dt);for(const s of game.soldiers)s.update(dt);for(const e of game.enemies)e.update(dt);
+  for(const p of game.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;p.vy+=60*dt}game.particles=game.particles.filter(p=>p.life>0);
+  game.enemies=game.enemies.filter(e=>e.alive);game.soldiers=game.soldiers.filter(s=>s.alive);
+  document.getElementById('goldDisplay').textContent=Math.floor(game.gold);document.getElementById('soldiersDisplay').textContent=game.soldiers.filter(s=>s.alive).length;document.getElementById('buildingsDisplay').textContent=game.buildings.filter(b=>b.alive).length;
+  if(game.buildings.filter(b=>b.alive).length===0){game.paused=true;toast('GAME OVER — All buildings destroyed!')}
 }
 
-// ============ WORLD GENERATION ============
-async function generateWorld(username) {
-    const btn = document.getElementById('startBtn');
-    btn.disabled = true;
-    btn.textContent = 'Fetching profile...';
-
-    try {
-        const userRes = await fetch('https://api.github.com/users/' + username);
-        if (!userRes.ok) throw new Error('User not found');
-        const userData = await userRes.json();
-        document.getElementById('playerDisplay').textContent = username;
-
-        const reposRes = await fetch(userData.repos_url + '?per_page=30&sort=updated');
-        const repos = await reposRes.json();
-
-        game.player = userData.login;
-        game.gold = Math.max(50, userData.public_repos * 2);
-        game.buildings = [];
-        game.soldiers = [];
-        game.enemies = [];
-        game.wave = 0;
-        game.waveTimer = 0;
-        game.camera = { x: 0, y: 0 };
-        game.worldW = Math.max(2000, repos.length * 80 + 200);
-        game.worldH = 2000;
-
-        const langColors = {
-            'Python': '#3572a5', 'JavaScript': '#f7df1e', 'TypeScript': '#3178c6',
-            'HTML': '#e34c26', 'CSS': '#563d7c', 'Java': '#b07219',
-            'Go': '#00add8', 'Rust': '#dea584', 'C++': '#f34b7d',
-            'C': '#555555', 'Ruby': '#701516', 'Shell': '#89e051',
-            'Kotlin': '#f18e33', 'Swift': '#ffac45', 'Dart': '#00b4ab',
-        };
-
-        repos.forEach((repo, i) => {
-            const cols = Math.ceil(Math.sqrt(repos.length));
-            const x = 100 + (i % cols) * (game.worldW - 200) / cols + Math.random() * 30;
-            const y = 100 + Math.floor(i / cols) * 120 + Math.random() * 30;
-            const stars = repo.stargazers_count || 0;
-            const lang = repo.language || 'unknown';
-            const b = new Building(x, y, repo.name, Math.min(stars, 10), lang);
-            b.langColor = langColors[lang] || '#6272a4';
-            game.buildings.push(b);
-        });
-
-        document.getElementById('goldDisplay').textContent = game.gold;
-        document.getElementById('buildingsDisplay').textContent = game.buildings.length;
-
-        document.getElementById('loginScreen').style.display = 'none';
-        document.getElementById('gameHud').style.display = 'flex';
-        document.getElementById('hudRight').style.display = 'block';
-        document.getElementById('minimap').style.display = 'block';
-
-        toast('World generated from ' + username + '\'s profile!');
-
-        // Spawn initial soldiers
-        for (let i = 0; i < Math.min(userData.public_repos, 20); i++) {
-            const b = game.buildings[i % game.buildings.length];
-            game.soldiers.push(new Soldier(b.x + Math.random() * 40 - 20, b.y + 40 + Math.random() * 20));
-        }
-
-    } catch (e) {
-        document.getElementById('error').textContent = e.message || 'Failed to load profile';
-    } finally {
-        btn.disabled = false;
-        btn.textContent = 'Generate World';
-    }
+function draw(){
+  ctx.fillStyle='rgba(10,10,15,0.3)';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,0.02)';ctx.lineWidth=1;
+  const gs=50,startX=-(game.camera.x%gs),startY=-(game.camera.y%gs);
+  for(let x=startX;x<W;x+=gs){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+  for(let y=startY;y<H;y+=gs){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  for(const b of game.buildings)b.draw(ctx);
+  for(const e of game.enemies)e.draw(ctx);
+  for(const s of game.soldiers)s.draw(ctx);
+  for(const p of game.particles){const sx=p.x-game.camera.x,sy=p.y-game.camera.y;if(sx<-10||sx>W+10||sy<-10||sy>H+10)continue;
+    ctx.globalAlpha=Math.max(0,p.life/p.maxLife);ctx.beginPath();ctx.arc(sx,sy,p.r,0,Math.PI*2);ctx.fillStyle=p.color;ctx.fill();ctx.globalAlpha=1}
+  const scale=160/game.worldW;mctx.fillStyle='rgba(0,0,0,0.5)';mctx.fillRect(0,0,160,160);
+  for(const b of game.buildings){mctx.fillStyle=b.alive?'#50fa7b':'#ff5555';mctx.fillRect(b.x*scale,b.y*scale,2.5,2.5)}
+  for(const e of game.enemies){mctx.fillStyle='#ff5555';mctx.fillRect(e.x*scale-1,e.y*scale-1,2.5,2.5)}
+  for(const s of game.soldiers){mctx.fillStyle='#8be9fd';mctx.fillRect(s.x*scale-1,s.y*scale-1,2,2)}
+  mctx.strokeStyle='rgba(255,255,255,0.15)';mctx.strokeRect(game.camera.x*scale,game.camera.y*scale,W*scale,H*scale)
 }
 
-// ============ INPUT ============
-canvas.addEventListener('mousedown', (e) => {
-    if (e.button === 2) {
-        game.rightClick = { x: e.clientX + game.camera.x, y: e.clientY + game.camera.y };
-        if (game.selected && game.soldiers.length) {
-            for (const s of game.soldiers) {
-                if (s.alive) {
-                    s.targetX = game.rightClick.x;
-                    s.targetY = game.rightClick.y;
-                    s.enemyTarget = null;
-                }
-            }
-            toast('Moving ' + game.soldiers.length + ' soldiers');
-        }
-        e.preventDefault();
-        return;
-    }
+function loop(time){const dt=Math.min((time-lastTime)/1000,0.05);lastTime=time;update(dt);draw();requestAnimationFrame(loop)}
 
-    const worldX = e.clientX + game.camera.x;
-    const worldY = e.clientY + game.camera.y;
-
-    game.selected = null;
-    for (const b of game.buildings) {
-        if (!b.alive) continue;
-        if (worldX >= b.x - b.w/2 && worldX <= b.x + b.w/2 &&
-            worldY >= b.y - b.h/2 && worldY <= b.y + b.h/2) {
-            game.selected = b;
-            document.getElementById('selectedInfo').textContent = b.name + ' | Lv.' + b.level + ' | ★' + b.stars;
-            toast('Selected: ' + b.name);
-            break;
-        }
-    }
-});
-
-canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-
-document.addEventListener('keydown', (e) => {
-    game.keys[e.key] = true;
-    if (e.key === ' ') {
-        e.preventDefault();
-        if (game.selected && game.selected.alive) {
-            const cost = 10;
-            if (game.gold >= cost) {
-                game.gold -= cost;
-                game.soldiers.push(new Soldier(game.selected.x + Math.random() * 30 - 15, game.selected.y - 30));
-                document.getElementById('goldDisplay').textContent = Math.floor(game.gold);
-                document.getElementById('soldiersDisplay').textContent = game.soldiers.filter(s => s.alive).length;
-                toast('Spawned soldier (-' + cost + ' gold)');
-            } else {
-                toast('Not enough gold!');
-            }
-        }
-    }
-    if (e.key === 'b' || e.key === 'B') {
-        if (game.selected && game.selected.alive) {
-            const cost = game.selected.level * 25;
-            if (game.gold >= cost && game.selected.level < 5) {
-                game.gold -= cost;
-                game.selected.level++;
-                game.selected.goldRate *= 1.5;
-                game.selected.maxHp += 20;
-                game.selected.hp = game.selected.maxHp;
-                document.getElementById('goldDisplay').textContent = Math.floor(game.gold);
-                document.getElementById('selectedInfo').textContent = game.selected.name + ' | Lv.' + game.selected.level;
-                toast('Upgraded to Lv.' + game.selected.level + ' (-' + cost + ' gold)');
-            } else if (game.selected.level >= 5) {
-                toast('Max level!');
-            } else {
-                toast('Not enough gold!');
-            }
-        }
-    }
-});
-document.addEventListener('keyup', (e) => { game.keys[e.key] = false; });
-
-// Camera drag
-let dragStart = null;
-canvas.addEventListener('mousedown', (e) => {
-    if (e.button === 0) {
-        dragStart = { x: e.clientX, y: e.clientY, cx: game.camera.x, cy: game.camera.y };
-    }
-});
-canvas.addEventListener('mousemove', (e) => {
-    game.mouse = { x: e.clientX, y: e.clientY };
-    if (dragStart) {
-        game.camera.x = dragStart.cx - (e.clientX - dragStart.x);
-        game.camera.y = dragStart.cy - (e.clientY - dragStart.y);
-    }
-});
-canvas.addEventListener('mouseup', () => { dragStart = null; });
-
-// ============ GAME LOOP ============
-let lastTime = 0;
-
-function update(dt) {
-    if (game.paused) return;
-
-    // Wave system
-    game.waveTimer += dt;
-    if (game.waveTimer > 15 - Math.min(game.wave * 0.5, 10)) {
-        game.waveTimer = 0;
-        game.wave++;
-        document.getElementById('waveDisplay').textContent = game.wave;
-
-        const enemyCount = Math.min(3 + game.wave * 2, 30);
-        let spawned = 0;
-        while (spawned < enemyCount) {
-            const angle = Math.random() * Math.PI * 2;
-            const dist = 500 + Math.random() * 300;
-            const cx = game.camera.x + W / 2;
-            const cy = game.camera.y + H / 2;
-            const ex = cx + Math.cos(angle) * dist;
-            const ey = cy + Math.sin(angle) * dist;
-            if (ex > 0 && ex < game.worldW && ey > 0 && ey < game.worldH) {
-                game.enemies.push(new Enemy(ex, ey, game.wave));
-                spawned++;
-            }
-        }
-        toast('Wave ' + game.wave + ' incoming! (' + enemyCount + ' enemies)');
-    }
-
-    for (const b of game.buildings) b.update(dt);
-    for (const s of game.soldiers) s.update(dt);
-    for (const e of game.enemies) e.update(dt);
-    for (const p of game.particles) {
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.life -= dt;
-        p.vy += 50 * dt;
-    }
-    game.particles = game.particles.filter(p => p.life > 0);
-    game.enemies = game.enemies.filter(e => e.alive);
-    game.soldiers = game.soldiers.filter(s => s.alive);
-
-    document.getElementById('goldDisplay').textContent = Math.floor(game.gold);
-    document.getElementById('soldiersDisplay').textContent = game.soldiers.filter(s => s.alive).length;
-    document.getElementById('buildingsDisplay').textContent = game.buildings.filter(b => b.alive).length;
-
-    // Check defeat
-    if (game.buildings.filter(b => b.alive).length === 0) {
-        game.paused = true;
-        toast('GAME OVER — All buildings destroyed!');
-    }
-}
-
-function draw() {
-    ctx.fillStyle = '#0a0a0f';
-    ctx.fillRect(0, 0, W, H);
-
-    // Grid
-    ctx.strokeStyle = '#0f0f1a';
-    ctx.lineWidth = 1;
-    const gridSize = 50;
-    const startX = -(game.camera.x % gridSize);
-    const startY = -(game.camera.y % gridSize);
-    for (let x = startX; x < W; x += gridSize) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-    }
-    for (let y = startY; y < H; y += gridSize) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    }
-
-    // Draw buildings
-    for (const b of game.buildings) b.draw(ctx);
-
-    // Draw enemies
-    for (const e of game.enemies) e.draw(ctx);
-
-    // Draw soldiers
-    for (const s of game.soldiers) s.draw(ctx);
-
-    // Draw particles
-    for (const p of game.particles) {
-        const sx = p.x - game.camera.x;
-        const sy = p.y - game.camera.y;
-        if (sx < -10 || sx > W + 10 || sy < -10 || sy > H + 10) continue;
-        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-        ctx.beginPath();
-        ctx.arc(sx, sy, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-    }
-
-    // Minimap
-    const scale = 180 / game.worldW;
-    minimapCtx.fillStyle = '#0a0a0f';
-    minimapCtx.fillRect(0, 0, 180, 180);
-    for (const b of game.buildings) {
-        minimapCtx.fillStyle = b.alive ? '#50fa7b' : '#ff5555';
-        minimapCtx.fillRect(b.x * scale, b.y * scale, 3, 3);
-    }
-    for (const e of game.enemies) {
-        minimapCtx.fillStyle = '#ff5555';
-        minimapCtx.fillRect(e.x * scale - 1, e.y * scale - 1, 3, 3);
-    }
-    for (const s of game.soldiers) {
-        minimapCtx.fillStyle = '#8be9fd';
-        minimapCtx.fillRect(s.x * scale - 1, s.y * scale - 1, 2, 2);
-    }
-    // Camera rect
-    minimapCtx.strokeStyle = '#ffffff44';
-    minimapCtx.strokeRect(game.camera.x * scale, game.camera.y * scale, W * scale, H * scale);
-}
-
-function loop(time) {
-    const dt = Math.min((time - lastTime) / 1000, 0.05);
-    lastTime = time;
-    update(dt);
-    draw();
-    requestAnimationFrame(loop);
-}
-
-// ============ ENTRY ============
-document.getElementById('startBtn').addEventListener('click', () => {
-    const username = document.getElementById('usernameInput').value.trim();
-    if (username) generateWorld(username);
-});
-document.getElementById('usernameInput').addEventListener('keyup', (e) => {
-    if (e.key === 'Enter') document.getElementById('startBtn').click();
-});
-
-// Polyfill roundRect
-if (!CanvasRenderingContext2D.prototype.roundRect) {
-    CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
-        if (r > w/2) r = w/2;
-        if (r > h/2) r = h/2;
-        this.moveTo(x + r, y);
-        this.lineTo(x + w - r, y);
-        this.quadraticCurveTo(x + w, y, x + w, y + r);
-        this.lineTo(x + w, y + h - r);
-        this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-        this.lineTo(x + r, y + h);
-        this.quadraticCurveTo(x, y + h, x, y + h - r);
-        this.lineTo(x, y + r);
-        this.quadraticCurveTo(x, y, x + r, y);
-    };
-}
-
+document.getElementById('startBtn').addEventListener('click',()=>{const u=document.getElementById('usernameInput').value.trim();if(u)generateWorld(u)});
+document.getElementById('usernameInput').addEventListener('keyup',e=>{if(e.key==='Enter')document.getElementById('startBtn').click()});
+if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){if(r>w/2)r=w/2;if(r>h/2)r=h/2;this.moveTo(x+r,y);this.lineTo(x+w-r,y);this.quadraticCurveTo(x+w,y,x+w,y+r);this.lineTo(x+w,y+h-r);this.quadraticCurveTo(x+w,y+h,x+w-r,y+h);this.lineTo(x+r,y+h);this.quadraticCurveTo(x,y+h,x,y+h-r);this.lineTo(x,y+r);this.quadraticCurveTo(x,y,x+r,y)}}
 loop(0);
 </script>
 </body>
