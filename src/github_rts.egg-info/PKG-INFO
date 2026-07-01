@@ -1,0 +1,65 @@
+Metadata-Version: 2.4
+Name: github-rts
+Version: 1.0.0
+Summary: Terminal strategy game — fetch a GitHub profile and play an RTS with repos as buildings
+Author: AKUMA-creator-ng
+License-Expression: GPL-3.0-or-later
+Project-URL: Homepage, https://github.com/AKUMA-creator-ng/GitHub-profile-RTS-game
+Project-URL: Repository, https://github.com/AKUMA-creator-ng/GitHub-profile-RTS-game
+Keywords: game,terminal,github,rts,curses
+Classifier: Development Status :: 4 - Beta
+Classifier: Intended Audience :: Developers
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.9
+Classifier: Programming Language :: Python :: 3.10
+Classifier: Programming Language :: Python :: 3.11
+Classifier: Programming Language :: Python :: 3.12
+Classifier: Topic :: Software Development :: Libraries
+Requires-Python: >=3.9
+Description-Content-Type: text/markdown
+
+# GitHub Profile RTS
+
+Terminal-based real-time strategy game. Fetches a GitHub profile and turns
+repos into buildings, stars into gold, and waves of issues attack your codebase.
+
+## Usage
+
+```bash
+# Play with a GitHub profile
+python3 github_rts.py torvalds
+
+# Play offline with a generated world
+python3 github_rts.py --offline
+```
+
+## Controls
+
+| Key | Action |
+|-----|--------|
+| `1`-`9` | Select building |
+| `Space` | Recruit soldier at selected building |
+| `B` | Upgrade selected building (max Lv.5) |
+| `S` | Send soldiers to defend a building |
+| `M` | Move soldiers to view center |
+| `A` | Attack-move to nearest enemy |
+| `Arrow keys` | Move camera |
+| `P` | Pause/unpause |
+| `Q` | Quit |
+| `R` | Restart with new world |
+
+## Gameplay
+
+- Buildings (repos) generate gold over time
+- Select a building and press Space to recruit soldiers (cost: 10 gold)
+- Upgrade buildings with B to increase gold rate and HP
+- Waves of enemies spawn periodically — they attack your buildings
+- If all buildings are destroyed, game over
+
+## Requirements
+
+Python 3.6+ with curses (Unix/macOS)
+
+## License
+
+GPLv3
