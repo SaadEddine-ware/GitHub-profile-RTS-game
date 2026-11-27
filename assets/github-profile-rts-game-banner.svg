@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="title desc">
+  <title id="title">GitHub Profile RTS</title>
+  <desc id="desc">Terminal strategy game banner: a GitHub profile becomes a world where repositories are buildings and issue waves attack.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070b0e"/>
+      <stop offset="100%" stop-color="#0d1117"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#00ffcc"/>
+      <stop offset="100%" stop-color="#ff2e88"/>
+    </linearGradient>
+    <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#00ffcc" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#00ffcc" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#00ffcc" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1b242c" stroke-width="1"/>
+    </pattern>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .sweep { animation: sweep 8s linear infinite; }
+      .flow { stroke-dasharray: 8 10; animation: dash 1.4s linear infinite; }
+      .blink { animation: blink 1s steps(1) infinite; }
+      .pulse { animation: pulse 2.4s ease-in-out infinite; }
+      @keyframes sweep { from { transform: translateX(-200px); } to { transform: translateX(1220px); } }
+      @keyframes dash { to { stroke-dashoffset: -36; } }
+      @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+      @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .sweep,.flow,.blink,.pulse { animation: none !important; } }
+    </style>
+  </defs>
+  <rect width="1200" height="320" fill="url(#bg)"/>
+  <rect width="1200" height="320" fill="url(#grid)" opacity="0.55"/>
+  <g class="sweep"><rect x="0" y="0" width="180" height="320" fill="url(#sweep)"/></g>
+  <rect x="1" y="1" width="1198" height="318" rx="18" fill="none" stroke="#2a343d" stroke-width="2"/>
+  <g transform="translate(46 52)">
+    <rect width="92" height="92" rx="18" fill="#0f171c" stroke="url(#edge)" stroke-width="2"/>
+    <path d="M20 66 L46 24 L72 66 M30 50 H62" fill="none" stroke="#00ffcc" stroke-width="4" stroke-linejoin="round" filter="url(#glow)"/>
+  </g>
+  <text x="162" y="88" font-size="48" font-weight="700" fill="#e6edf3">GITHUB PROFILE RTS</text>
+  <text x="566" y="88" font-size="17" font-weight="700" fill="#00ffcc">TERMINAL / CURSES</text>
+  <text x="164" y="124" font-size="16" fill="#8b949e">Repos become buildings. Stars fund the war. Waves test the codebase.</text>
+  <g transform="translate(58 188)">
+    <rect width="190" height="62" rx="12" fill="#0f171c" stroke="#2a343d"/>
+    <text x="16" y="26" font-size="12" fill="#8b949e">INPUT</text>
+    <text x="16" y="48" font-size="16" fill="#e6edf3">github user</text>
+  </g>
+  <path d="M248 219 H322" stroke="#00ffcc" stroke-width="2" fill="none" class="flow"/><path d="M312 214 L322 219 L312 224 Z" fill="#00ffcc"/>
+  <g transform="translate(322 188)">
+    <rect width="190" height="62" rx="12" fill="#0f171c" stroke="#00ffcc"/>
+    <text x="16" y="26" font-size="12" fill="#00ffcc">WORLD</text>
+    <text x="16" y="48" font-size="16" fill="#e6edf3">repos as buildings</text>
+  </g>
+  <path d="M512 219 H586" stroke="#00ffcc" stroke-width="2" fill="none" class="flow"/><path d="M576 214 L586 219 L576 224 Z" fill="#00ffcc"/>
+  <g transform="translate(586 188)">
+    <rect width="190" height="62" rx="12" fill="#0f171c" stroke="#febc2e"/>
+    <text x="16" y="26" font-size="12" fill="#febc2e">PRESSURE</text>
+    <text x="16" y="48" font-size="16" fill="#e6edf3">issue waves</text>
+  </g>
+  <path d="M776 219 H850" stroke="#00ffcc" stroke-width="2" fill="none" class="flow"/><path d="M840 214 L850 219 L840 224 Z" fill="#00ffcc"/>
+  <g transform="translate(850 188)">
+    <rect width="290" height="62" rx="12" fill="#0f171c" stroke="#ff2e88"/>
+    <text x="16" y="26" font-size="12" fill="#ff2e88">OBJECTIVE</text>
+    <text x="16" y="48" font-size="16" fill="#e6edf3">survive + upgrade</text>
+  </g>
+  <circle cx="1100" cy="74" r="5" fill="#28c840" class="pulse"/>
+  <text x="1114" y="79" font-size="13" fill="#28c840">offline mode</text>
+  <text x="58" y="286" font-size="13" fill="#8b949e">online profile  |  generated world  |  keyboard controls</text>
+  <rect class="blink" x="494" y="273" width="9" height="15" fill="#00ffcc"/>
+</svg>

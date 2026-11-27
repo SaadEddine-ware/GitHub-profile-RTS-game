@@ -1,148 +1,240 @@
-# GitHub Profile RTS
+<p align="center">
+  <img src="./assets/github-profile-rts-game-banner.svg" alt="GitHub Profile RTS: turn a GitHub profile into a terminal real-time strategy game" width="100%">
+</p>
 
-**Terminal-based real-time strategy game — fetch a GitHub profile and play an RTS with repos as buildings.**
+<p align="center">
+  <strong>Repos become buildings. Stars fund your army. Waves attack your codebase.</strong>
+</p>
 
-## What It Does
+<p align="center">
+  <a href="https://github.com/SaadEddine-ware/GitHub-profile-RTS-game"><img alt="Repository" src="https://img.shields.io/badge/repo-GitHub--profile--RTS--game-0d1117?style=for-the-badge&labelColor=161b22"></a>
+  <a href="https://www.python.org/downloads/"><img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-00ffcc?style=for-the-badge&labelColor=0d1117"></a>
+  <a href="https://github.com/SaadEddine-ware/GitHub-profile-RTS-game/blob/main/pyproject.toml"><img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-28c840?style=for-the-badge&labelColor=0d1117"></a>
+  <a href="https://github.com/SaadEddine-ware/GitHub-profile-RTS-game/blob/main/pyproject.toml"><img alt="License GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-ff2e88?style=for-the-badge&labelColor=0d1117"></a>
+  <a href="https://en.wikipedia.org/wiki/Curses_(programming_library)"><img alt="Terminal curses UI" src="https://img.shields.io/badge/ui-curses-febc2e?style=for-the-badge&labelColor=0d1117"></a>
+</p>
 
-This is a terminal-based RTS game that fetches a GitHub user's profile and turns their repos into buildings, stars into gold, and waves of issues attack your codebase. You build soldiers, upgrade buildings, and survive enemy waves.
+<p align="center">
+  <a href="#what-it-does">What it does</a> •
+  <a href="#why">Why</a> •
+  <a href="#install">Install</a> •
+  <a href="#controls">Controls</a> •
+  <a href="#gameplay">Gameplay</a> •
+  <a href="#python-api">Python API</a> •
+  <a href="#development">Development</a> •
+  <a href="#license">License</a>
+</p>
 
-It's a fun way to visualize GitHub profiles and learn about a developer's work.
+---
 
-## Why Use It?
+**GitHub Profile RTS** is a terminal strategy game that reads a GitHub user's public profile and turns their repositories into a playable world. It runs with `curses`, works offline with generated data, and needs no game engine or browser.
 
-- **Fun** — it's a game in your terminal
-- **Visualization** — see a developer's repos as a game world
-- **Learning** — understand repo structure through gameplay
-- **Party trick** — impress friends with a terminal RTS
+> **Platform note:** the CLI requires `curses`. It exits early on Windows, where the module is not available.
 
-## How It Works
+<p align="center">
+  <img src="./assets/github-profile-rts-game-demo.svg" alt="Terminal demo of a GitHub Profile RTS session" width="900">
+</p>
 
-1. **Fetch GitHub profile** — gets repos, stars, and languages
-2. **Generate world** — repos become buildings, stars determine gold rate
-3. **Game loop** — real-time rendering with curses
-4. **Wave system** — enemies spawn periodically and attack buildings
-5. **Economy** — buildings generate gold, soldiers cost gold
+<details>
+<summary><strong>Text transcript</strong></summary>
 
-## Installation
+```text
+$ github-rts torvalds
+[*] Fetching GitHub profile: torvalds ...
+[ok] World generated: torvalds - 12 buildings, 30 starting gold
+[*] Launching terminal RTS...
+
+Wave:03  Gold:47  HP:88/120  Units:6
+..B....B...S..e....B...S...e..
+```
+
+</details>
+
+## What it does
+
+- **Fetches a profile** - reads up to 30 recently updated, owner-owned repositories from the GitHub API.
+- **Builds a world** - each repository becomes a building; stars set its HP and gold rate; public repository count sets starting gold.
+- **Runs a real-time loop** - `curses` renders the map, buildings, soldiers, enemies, and HUD.
+- **Spawns waves** - enemies get stronger each wave and target the nearest living building.
+- **Falls back offline** - if the fetch fails, or no username is given, a random world is generated instead.
+- **Restarts cleanly** - `R` generates a new world and returns to the game loop.
+
+## Why
+
+- **Fun** - a strategy game that lives in your terminal.
+- **Visualization** - see a developer's repository set as a game world.
+- **Learning** - explore profile data through gameplay instead of a plain API dump.
+- **Party trick** - a quick, self-contained demo for a terminal session.
+
+## How a profile becomes a world
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#0d1117", "primaryColor": "#11171d", "primaryTextColor": "#e6edf3", "primaryBorderColor": "#00ffcc", "lineColor": "#8b949e", "secondaryColor": "#1b242c", "tertiaryColor": "#0f171c"}}}%%
+flowchart LR
+    A["GitHub username"] --> B["GET /users/:user"]
+    B --> C["GET /users/:user/repos"]
+    C --> D["Repository to Building"]
+    D --> E["Stars to HP and gold rate"]
+    E --> F["curses game loop"]
+    A -. missing or failed .-> G["Random offline world"]
+    G --> F
+    F --> H["Wave attacks"]
+    H --> I["Win by surviving and upgrading"]
+```
+
+## Install
+
+### Requirements
+
+| Requirement | Details |
+|---|---|
+| Python | 3.9+ |
+| `curses` | Unix/macOS terminal support; not available on Windows |
+| Network | Only for online profile mode; offline mode is local |
+
+From PyPI:
 
 ```bash
 pip install github-rts
 ```
 
-## Quick Start
+From source:
+
+```bash
+git clone https://github.com/SaadEddine-ware/GitHub-profile-RTS-game.git
+cd GitHub-profile-RTS-game
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+github-rts --help
+```
+
+## Quick start
 
 ```bash
 # Play with a GitHub profile
 github-rts torvalds
 
-# Play offline with a generated world
+# Play with a generated world
 github-rts --offline
+
+# Show the CLI help and control summary
+github-rts --help
 ```
+
+If the profile request fails, the CLI prints a warning and starts an offline world instead.
 
 ## Controls
 
 | Key | Action |
-|-----|--------|
-| `1`-`9` | Select building (by number) |
-| `Space` | Recruit soldier at selected building (cost: 10 gold) |
-| `B` | Upgrade selected building (max Lv.5) |
+|---|---|
+| `1`-`9` | Select building by number |
+| `Space` | Recruit soldier at selected building (10 gold) |
+| `B` | Upgrade selected building (level x 15 gold) |
 | `S` | Send soldiers to a random building |
 | `M` | Move soldiers to view center |
 | `A` | Attack-move to nearest enemy |
 | `Arrow keys` | Move camera |
 | `P` | Pause/unpause |
 | `Q` | Quit |
-| `R` | Restart with new world |
+| `R` | Restart with a new world |
 
 ## Gameplay
 
 ### Buildings
-- Each repo becomes a building
-- Buildings generate gold over time (based on stars)
-- Higher-level buildings generate more gold and have more HP
-- If all buildings are destroyed, game over
+
+- Each repository becomes a building with a name and language color.
+- Buildings generate gold over time based on stars; higher levels generate more.
+- Losing every building ends the run.
 
 ### Soldiers
-- Recruit soldiers at buildings (cost: 10 gold)
-- Soldiers automatically attack nearby enemies
-- Soldiers can be moved to defend buildings
+
+- Recruit at a building for 10 gold.
+- Soldiers auto-attack nearby enemies and move toward ordered positions.
 
 ### Enemies
-- Waves of enemies spawn periodically
-- Each wave is harder than the last
-- Enemies attack the nearest building
-- Kill enemies to earn time
+
+- Waves spawn on a timer and scale with the wave number.
+- Enemies target the nearest living building.
 
 ### Upgrades
-- Upgrade buildings with B (cost: level × 15 gold)
-- Max level: 5
-- Each upgrade increases gold rate by 1.4x and adds 15 HP
 
-## World Generation
+- Upgrade cost is `level x 15` gold.
+- Maximum level is 5.
+- Each upgrade increases gold generation and adds HP.
 
-### Online Mode
-```bash
-github-rts torvalds
-```
-Fetches the user's repos and creates a world based on their profile.
+## Language colors
 
-### Offline Mode
-```bash
-github-rts --offline
-```
-Generates a random world with fake repos and languages.
-
-## Language Colors
-
-| Language | Color |
-|----------|-------|
-| Python | Cyan |
-| JavaScript | Red |
-| TypeScript | Blue |
-| Go | Blue |
-| Rust | Red |
-| Java | Red |
-| C/C++ | Magenta |
-| Ruby | Green |
-| Shell | White |
+The renderer maps common languages to terminal colors, including Python, JavaScript, TypeScript, Go, Rust, Java, C/C++, Ruby, Shell, Kotlin, Swift, and Dart. Unknown languages use the default color.
 
 ## Python API
 
 ```python
 from github_rts.world import generate_world
-from github_rts.entities import Building, Soldier, Enemy
 
-# Generate a world
 world = generate_world(username="torvalds")
 # or
 world = generate_world(offline=True)
 
 # Access world data
-print(world["player"])       # Username
-print(len(world["buildings"]))  # Number of repos
-print(world["gold"])         # Starting gold
+print(world["player"])
+print(len(world["buildings"]))
+print(world["gold"])
 ```
 
-## Architecture
+## Behavior notes
 
+- Online mode requests up to 30 repositories sorted by update time.
+- Star counts are capped at 10 when creating buildings.
+- Starting gold is `max(30, public_repos * 2)` for online worlds and 100 for generated worlds.
+- The CLI validates usernames before calling GitHub and falls back offline on invalid or failed requests.
+- Keyboard input is read by `curses`; run the game in a real terminal rather than a non-interactive pipe.
+
+## Troubleshooting
+
+<details>
+<summary><strong>"curses required (not available on Windows)"</strong></summary>
+
+Run the game on Linux or macOS, or inside a POSIX-compatible terminal environment that provides `curses`. Windows native Python is not supported by this CLI.
+
+</details>
+
+<details>
+<summary><strong>"Failed to fetch username, falling back to offline"</strong></summary>
+
+Check the username, network access to `api.github.com`, and any proxy/firewall rules. The game still starts with a generated world.
+
+</details>
+
+<details>
+<summary><strong>Display looks wrong or keys do nothing</strong></summary>
+
+Use a terminal with a reasonably large window, enable arrow-key input, and avoid running the command through a non-interactive shell.
+
+</details>
+
+## Development
+
+```bash
+git clone https://github.com/SaadEddine-ware/GitHub-profile-RTS-game.git
+cd GitHub-profile-RTS-game
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+python -m pytest -q
 ```
+
+Layout:
+
+```text
 src/github_rts/
-  __init__.py    Version info
-  entities.py    Building, Soldier, Enemy classes
-  world.py       World generation, GitHub API, username validation
-  game.py        Game loop, rendering, input handling
-  cli.py         CLI entry point
-tests/
-  test_entities.py  Entity behavior tests
-  test_world.py     World generation tests
+  entities.py  Building, Soldier, Enemy
+  world.py     GitHub API and world generation
+  game.py      Game loop, rendering, input
+  cli.py       Command-line entry point
+tests/         Entity and world tests
 ```
-
-## Requirements
-
-- Python 3.9+
-- curses (Unix/macOS — not available on Windows)
-- Network access (for online mode)
 
 ## License
 
-GPLv3
+GPL-3.0-or-later. See the license declaration in [pyproject.toml](pyproject.toml).
